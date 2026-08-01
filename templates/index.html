@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Schedule Reformatter</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="app-header">
+    <h1>Schedule Reformatter</h1>
+    <p class="app-subtitle">Turn the GC's Gantt-chart PDF into a clean, sequential list you can highlight and re-export.</p>
+  </header>
+
+  <main>
+    <section id="upload-screen" class="upload-screen">
+      <div id="dropzone" class="dropzone">
+        <input type="file" id="file-input" accept="application/pdf,.pdf" hidden>
+        <div class="dropzone-content">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <p class="dropzone-title">Drop the schedule PDF here</p>
+          <p class="dropzone-sub">or</p>
+          <button type="button" id="choose-file-btn" class="btn btn-primary">Choose File</button>
+        </div>
+      </div>
+      <p id="upload-status" class="upload-status" aria-live="polite"></p>
+    </section>
+
+    <section id="results-screen" class="results-screen hidden">
+      <div class="meta-bar">
+        <div>
+          <h2 id="meta-company"></h2>
+          <p id="meta-subtitle" class="meta-subtitle"></p>
+        </div>
+        <button type="button" id="new-file-btn" class="btn btn-secondary">Upload Different Schedule</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="search-input" placeholder="Filter by task name…" class="search-input">
+        <div class="toolbar-actions">
+          <span id="selected-count" class="selected-count">0 selected</span>
+          <button type="button" id="select-all-btn" class="btn btn-small">Select All</button>
+          <button type="button" id="clear-selection-btn" class="btn btn-small">Clear</button>
+          <button type="button" id="export-btn" class="btn btn-primary">Export PDF</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="schedule-table">
+          <thead>
+            <tr>
+              <th class="col-check"></th>
+              <th data-sort="id" class="sortable">ID</th>
+              <th data-sort="name" class="sortable">Task Name</th>
+              <th data-sort="duration" class="sortable">Duration</th>
+              <th data-sort="start" class="sortable">Start</th>
+              <th data-sort="finish" class="sortable">Finish</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+      <p id="row-count" class="row-count"></p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="{{ url_for('static', filename='vendor/jspdf.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/jspdf.plugin.autotable.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
