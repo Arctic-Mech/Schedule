@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('file-input');
   const chooseFileBtn = document.getElementById('choose-file-btn');
@@ -17,6 +19,8 @@
   const exportBtn = document.getElementById('export-btn');
   const tableBody = document.getElementById('table-body');
   const rowCountEl = document.getElementById('row-count');
+  const sortSelect = document.getElementById('sort-select');
+  const sortDirBtn = document.getElementById('sort-dir-btn');
   const toast = document.getElementById('toast');
   const headerCells = document.querySelectorAll('#schedule-table thead th.sortable');
 
@@ -49,7 +53,7 @@
     return m ? parseInt(m[1], 10) : 0;
   }
 
-  function uploadFile(file) {
+  function loadFile(file) {
     if (!file) return;
     if (!/\.pdf$/i.test(file.name)) {
       uploadStatus.textContent = 'Please choose a PDF file.';
@@ -59,15 +63,9 @@
     uploadStatus.classList.remove('error');
     uploadStatus.textContent = 'Reading “' + file.name + '”…';
 
-    const formData = new FormData();
-    formData.append('file', file);
-
-    fetch('/api/parse', { method: 'POST', body: formData })
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to parse PDF.');
-        return data;
-      })
+    file.arrayBuffer()
+      .then((buffer) => pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise)
+      .then((pdfDoc) => ScheduleParser.parseSchedule(pdfDoc))
       .then((data) => {
         scheduleMeta = data.meta;
         tasks = data.tasks;
@@ -84,7 +82,7 @@
       })
       .catch((err) => {
         uploadStatus.classList.add('error');
-        uploadStatus.textContent = err.message;
+        uploadStatus.textContent = err.message || 'Could not read that PDF.';
       });
   }
 
@@ -141,6 +139,7 @@
 
       const tdId = document.createElement('td');
       tdId.className = 'col-id';
+      tdId.dataset.label = 'ID';
       tdId.textContent = task.id;
 
       const tdName = document.createElement('td');
@@ -149,14 +148,17 @@
 
       const tdDuration = document.createElement('td');
       tdDuration.className = 'col-duration';
+      tdDuration.dataset.label = 'Duration';
       tdDuration.textContent = task.duration;
 
       const tdStart = document.createElement('td');
       tdStart.className = 'col-start';
+      tdStart.dataset.label = 'Start';
       tdStart.textContent = task.start;
 
       const tdFinish = document.createElement('td');
       tdFinish.className = 'col-finish';
+      tdFinish.dataset.label = 'Finish';
       tdFinish.textContent = task.finish;
 
       tr.append(tdCheck, tdId, tdName, tdDuration, tdStart, tdFinish);
@@ -197,6 +199,10 @@
         th.appendChild(arrow);
       }
     });
+    // The column headers are hidden on narrow screens, so mirror the current
+    // sort into the mobile control.
+    sortSelect.value = sortKey;
+    sortDirBtn.textContent = sortDir === 1 ? '▲' : '▼';
   }
 
   function exportPdf() {
@@ -249,7 +255,7 @@
     if (e.target === chooseFileBtn) return;
     fileInput.click();
   });
-  fileInput.addEventListener('change', () => uploadFile(fileInput.files[0]));
+  fileInput.addEventListener('change', () => loadFile(fileInput.files[0]));
 
   ['dragenter', 'dragover'].forEach((evt) => {
     dropzone.addEventListener(evt, (e) => {
@@ -265,7 +271,7 @@
   });
   dropzone.addEventListener('drop', (e) => {
     const file = e.dataTransfer.files && e.dataTransfer.files[0];
-    uploadFile(file);
+    loadFile(file);
   });
 
   newFileBtn.addEventListener('click', () => {
@@ -298,6 +304,16 @@
       else { sortKey = key; sortDir = 1; }
       renderTable();
     });
+  });
+
+  sortSelect.addEventListener('change', () => {
+    sortKey = sortSelect.value;
+    sortDir = 1;
+    renderTable();
+  });
+  sortDirBtn.addEventListener('click', () => {
+    sortDir *= -1;
+    renderTable();
   });
 
   exportBtn.addEventListener('click', exportPdf);

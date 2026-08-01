@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Schedule Reformatter</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <meta name="description" content="Turn a Gantt-chart schedule PDF into a clean, sequential list you can highlight and re-export.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗓️</text></svg>">
+  <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
   <header class="app-header">
@@ -17,7 +19,7 @@
       <div id="dropzone" class="dropzone">
         <input type="file" id="file-input" accept="application/pdf,.pdf" hidden>
         <div class="dropzone-content">
-          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
             <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <p class="dropzone-title">Drop the schedule PDF here</p>
@@ -26,6 +28,7 @@
         </div>
       </div>
       <p id="upload-status" class="upload-status" aria-live="polite"></p>
+      <p class="privacy-note">Your file never leaves your device — it's read entirely in your browser.</p>
     </section>
 
     <section id="results-screen" class="results-screen hidden">
@@ -39,6 +42,17 @@
 
       <div class="toolbar">
         <input type="search" id="search-input" placeholder="Filter by task name…" class="search-input">
+        <div class="mobile-sort">
+          <label for="sort-select">Sort by</label>
+          <select id="sort-select">
+            <option value="start">Start date</option>
+            <option value="finish">Finish date</option>
+            <option value="id">ID</option>
+            <option value="name">Task name</option>
+            <option value="duration">Duration</option>
+          </select>
+          <button type="button" id="sort-dir-btn" class="btn btn-small" aria-label="Toggle sort direction">▲</button>
+        </div>
         <div class="toolbar-actions">
           <span id="selected-count" class="selected-count">0 selected</span>
           <button type="button" id="select-all-btn" class="btn btn-small">Select All</button>
@@ -68,8 +82,10 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="{{ url_for('static', filename='vendor/jspdf.umd.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='vendor/jspdf.plugin.autotable.min.js') }}"></script>
-  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="vendor/pdf.min.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="vendor/jspdf.plugin.autotable.min.js"></script>
+  <script src="assets/parser.js"></script>
+  <script src="assets/app.js"></script>
 </body>
 </html>
